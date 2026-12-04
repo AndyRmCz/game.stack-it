@@ -82,6 +82,7 @@ namespace StackIt.Services
         System,
         TikTok,
         InstagramStory,
+        WhatsApp,
     }
 
     public interface IShareService

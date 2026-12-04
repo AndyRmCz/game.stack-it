@@ -4,6 +4,7 @@
 #import <UIKit/UIKit.h>
 
 extern UIViewController* UnityGetGLViewController(void);
+extern "C" void UnitySendMessage(const char* obj, const char* method, const char* msg);
 
 static NSString* StackItString(const char* value)
 {
@@ -27,6 +28,11 @@ extern "C" void _StackItShare(const char* text, const char* url, const char* fil
         sheet.popoverPresentationController.sourceView = root.view;
         sheet.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(root.view.bounds), CGRectGetMidY(root.view.bounds), 1, 1);
         sheet.popoverPresentationController.permittedArrowDirections = 0;
+        // Which app got the challenge, and whether it was sent ("1|type", "0|" when closed): share_app telemetry.
+        sheet.completionWithItemsHandler = ^(UIActivityType activityType, BOOL completed, NSArray* returnedItems, NSError* error) {
+            NSString* choice = [NSString stringWithFormat:@"%@|%@", completed ? @"1" : @"0", activityType ?: @""];
+            UnitySendMessage("StackItNative", "OnShareChosen", choice.UTF8String);
+        };
         [root presentViewController:sheet animated:YES completion:nil];
     });
 }

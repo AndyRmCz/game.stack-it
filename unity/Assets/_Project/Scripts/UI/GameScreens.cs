@@ -5,6 +5,7 @@ using StackIt.Client.Theming;
 using StackIt.Core;
 using StackIt.Core.Simulation;
 using StackIt.Game;
+using StackIt.Services;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -495,9 +496,9 @@ namespace StackIt.UI
     /// <summary>
     /// Results sheet under the camera's pull-back over the whole tower: Blocky perched on its edge
     /// reacting to the run in its own words, score, best, coins, the challenge result, the breathing "Challenge a
-    /// friend" (the viral loop gets the accent; the share sheet already lists TikTok, Instagram
-    /// and chats, so it is the only share button) and the pills: Play again, Continue (once per
-    /// run), Double coins, Rematch.
+    /// friend" (the viral loop gets the accent; the share sheet lists TikTok, Instagram and chats)
+    /// and the pills: Play again, WhatsApp (straight to the chat most players use), Continue (once
+    /// per run), Double coins, Rematch.
     /// </summary>
     public sealed class GameOverScreen : UiScreen
     {
@@ -514,6 +515,7 @@ namespace StackIt.UI
         private readonly TextMeshProUGUI _duelResult;
         private readonly TextMeshProUGUI _status;
         private readonly Button _challenge;
+        private readonly Button _whatsApp;
         private readonly Button _continue;
         private readonly Button _double;
         private readonly Button _rematch;
@@ -577,6 +579,7 @@ namespace StackIt.UI
             HorizontalLayoutGroup row = UiKit.Row(pills, 10);
             row.childForceExpandWidth = false;
             UiKit.Pill(pills, L.T("over.replay"), Icons.Replay, () => Ctx.Flow.PlayNormal());
+            _whatsApp = UiKit.Pill(pills, L.T("over.whatsapp"), null, () => Ctx.Flow.ShareChallengeTo(ShareTarget.WhatsApp));
             _continue = UiKit.Pill(pills, L.T("over.continue"), Icons.VideoAd, () => Ctx.Flow.ContinueWithAd());
             _rematch = UiKit.Pill(pills, L.T("over.rematch"), Icons.Challenge, Rematch);
             RectTransform more = UiKit.Rect("More", _sheet);
@@ -620,6 +623,7 @@ namespace StackIt.UI
             Fill(score, newRecord, best, ranked: true, challengeCode: Ctx.Game.Setup?.ChallengeCode);
             _status.text = L.T("over.keep_going");
             _continue.gameObject.SetActive(true);
+            _whatsApp.gameObject.SetActive(false); // the row keeps three pills; Challenge still shares
             _challenge.interactable = true; // pressing it ends the run, then shares
             _blocky.React(BlockyMoment.ContinueOffer);
         }
@@ -630,7 +634,7 @@ namespace StackIt.UI
             _awaitingContinue = false;
             Fill(score, newRecord, best, ranked, Ctx.Game.Setup?.ChallengeCode);
             _status.text = ranked ? L.T("over.verifying") : L.T("over.unranked");
-            _challenge.interactable = false;
+            SetCanShare(false);
             BlockyMoment moment = BlockyMoments.ForResult(score, best, newRecord, duelWon: null);
             if (Ctx.Game.Setup?.ChallengeCode == null) _blocky.React(moment);
             else _blocky.SetMood(BlockyMoments.Mood(moment)); // the duel's result has the last word
@@ -647,6 +651,7 @@ namespace StackIt.UI
             SetCoins(ranked ? Economy.CoinsForRun(score) : 0);
             _duel.gameObject.SetActive(false);
             _continue.gameObject.SetActive(false);
+            _whatsApp.gameObject.SetActive(true);
             _double.transform.parent.gameObject.SetActive(false);
             _rematch.gameObject.SetActive(!string.IsNullOrEmpty(challengeCode));
             UiKit.SetLabel(_challenge, L.T("over.challenge"));
@@ -665,7 +670,7 @@ namespace StackIt.UI
             _best.text = L.T("over.best", result.BestScore);
             SetCoins(verified ? result.CoinsEarned * (result.CoinsDoubled ? 2 : 1) : 0);
             _double.transform.parent.gameObject.SetActive(AdPolicy.OffersDoubleCoins(result, rewardedReady));
-            _challenge.interactable = verified;
+            SetCanShare(verified);
             if (result.Challenge != null) ShowDuel(result);
             if (verified) PointAtChallenge();
         }
@@ -706,8 +711,14 @@ namespace StackIt.UI
 
         public void SetSharing(bool busy)
         {
-            _challenge.interactable = !busy;
+            SetCanShare(!busy);
             UiKit.SetLabel(_challenge, busy ? L.T("over.preparing_clip") : L.T("over.challenge"));
+        }
+
+        private void SetCanShare(bool can)
+        {
+            _challenge.interactable = can;
+            _whatsApp.interactable = can;
         }
 
         private void SetCoins(int coins)

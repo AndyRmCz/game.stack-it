@@ -46,6 +46,11 @@ namespace StackIt.Services.Native
                     using (AndroidJavaObject activity = AndroidNative.Activity())
                         AndroidNative.CallStatic("ShareBridge", "shareToInstagramStory", activity, _facebookAppId, message, filePath ?? "");
                     return;
+                case ShareTarget.WhatsApp:
+                    // wa.me opens WhatsApp when installed (its web page otherwise); text only, so
+                    // WhatsApp shows the link's preview card.
+                    Application.OpenURL(Client.ShareApps.WhatsAppUrl(text, url));
+                    return;
                 case ShareTarget.InstagramStory when Application.platform == RuntimePlatform.IPhonePlayer:
                     IosNative._StackItShareInstagramStory(_facebookAppId, text, url, filePath ?? "");
                     return;
@@ -58,6 +63,7 @@ namespace StackIt.Services.Native
 
         public void Share(string text, string url, string filePath)
         {
+            _ = NativeCallbacks.Instance; // the sheet reports the picked app to it (OnShareChosen)
             switch (Application.platform)
             {
                 case RuntimePlatform.IPhonePlayer:
@@ -160,6 +166,9 @@ namespace StackIt.Services.Native
         public static void Request()
         {
             if (!AndroidNative.IsDevice) return;
+            // The answer comes back to this object: without it the challenge code was dropped
+            // ("SendMessage: object StackItNative not found") unless sign-in had created it.
+            _ = NativeCallbacks.Instance;
             using (AndroidJavaObject activity = AndroidNative.Activity())
                 AndroidNative.CallStatic("InstallReferrerBridge", "fetch", activity);
         }

@@ -24,6 +24,7 @@
     "music_preview": ["item_id", "seconds"],
     "mission_claimed": ["slot", "kind"],
     "share_tap": ["source"],
+    "share_app": ["source", "app", "id", "completed"],
     "clip_exported": ["seconds", "ok"],
     "challenge_opened": ["via"],
     "setting_changed": ["setting", "value"],

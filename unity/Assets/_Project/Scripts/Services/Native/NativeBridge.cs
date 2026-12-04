@@ -20,6 +20,9 @@ namespace StackIt.Services.Native
 
         public static event Action<string> InstallReferrerReceived;
 
+        /// <summary>The app picked in the share sheet, as "completed|id" (see ShareApps.Parse).</summary>
+        public static event Action<string> ShareChosen;
+
         public static NativeCallbacks Instance
         {
             get
@@ -55,6 +58,7 @@ namespace StackIt.Services.Native
         // Method names are part of the native contract: see Plugins/iOS/*.mm and Plugins/Android.
         public void OnSignInResult(string json) => Complete("signin", json);
         public void OnInstallReferrer(string referrer) => InstallReferrerReceived?.Invoke(referrer);
+        public void OnShareChosen(string message) => ShareChosen?.Invoke(message);
     }
 
     /// <summary>P/Invoke surface of Plugins/iOS. Only callable on iOS devices.</summary>

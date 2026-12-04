@@ -36,6 +36,7 @@ namespace StackIt.Bootstrap
         private SeenResults _seenResults;
         private Tour _tour;
         private TourCoach _coach;
+        private string _shareSource;
         private AuthService _auth;
         private GameApi _api;
         private IAdsService _ads;
@@ -127,6 +128,7 @@ namespace StackIt.Bootstrap
             _ads = _adsConfig.adsEnabled ? AdsServiceRegistry.Create() : new NoAdsService();
             _ads.AdEvent += _telemetry.OnAdEvent;
             _share = new NativeShareService(_config.facebookAppId);
+            NativeCallbacks.ShareChosen += OnShareChosen;
             _haptics = new NativeHaptics { Enabled = _save.HapticsOn };
             _audio = gameObject.AddComponent<AudioService>();
             _audio.Enabled = _save.SoundOn;
@@ -719,7 +721,9 @@ namespace StackIt.Bootstrap
         public async void ShareChallengeTo(ShareTarget target)
         {
             await EndPendingRun(); // pressed while "Continue" was still on offer: the run ends here
-            string source = target == ShareTarget.TikTok ? "tiktok" : target == ShareTarget.InstagramStory ? "instagram" : "end_card";
+            string source = target == ShareTarget.TikTok ? "tiktok" : target == ShareTarget.InstagramStory ? "instagram"
+                : target == ShareTarget.WhatsApp ? "whatsapp" : "end_card";
+            _shareSource = source;
             _telemetry.Track(TelemetryEvents.ShareTap, ("source", source));
             _tour.Done(TourTip.Challenge);
             if (_lastResult == null || _lastResult.Status != "verified")
@@ -731,7 +735,9 @@ namespace StackIt.Bootstrap
             try
             {
                 ChallengeInfo challenge = await _api.CreateChallengeAsync(_lastResult.RunId);
-                string image = await SaveEndCard(new EndCard(challenge.Score, L.T("intro.score_to_beat"), L.T("share.headline"), challenge.Code));
+                // WhatsApp gets text only: its preview of the link shows the score card instead.
+                string image = target == ShareTarget.WhatsApp ? null
+                    : await SaveEndCard(new EndCard(challenge.Score, L.T("intro.score_to_beat"), L.T("share.headline"), challenge.Code));
                 // Instagram and TikTok keep the image but drop the text: the link waits in the
                 // clipboard, and Blocky says where to paste it before the other app opens over us.
                 GUIUtility.systemCopyBuffer = challenge.Url;
@@ -891,6 +897,27 @@ namespace StackIt.Bootstrap
             }
         }
 
-        private void OnDestroy() => _deepLinks?.Dispose();
+        /// <summary>
+        /// share_app: the app picked in the share sheet (iOS also says whether it was sent), to
+        /// learn whether Facebook or others deserve their own button.
+        /// </summary>
+        private void OnShareChosen(string message)
+        {
+            ShareChoice choice = ShareApps.Parse(message);
+            // The sheet opens from the results (a challenge) or from Friends (the friend code).
+            string source = _router.Current == _gameOver ? _shareSource ?? "end_card" : "friends";
+            var props = new List<(string Key, object Value)>
+            {
+                ("source", source), ("app", ShareApps.Family(choice.Id)), ("id", choice.Id),
+            };
+            if (choice.Completed.HasValue) props.Add(("completed", choice.Completed.Value));
+            _telemetry.Track(TelemetryEvents.ShareApp, props.ToArray());
+        }
+
+        private void OnDestroy()
+        {
+            NativeCallbacks.ShareChosen -= OnShareChosen;
+            _deepLinks?.Dispose();
+        }
     }
 }

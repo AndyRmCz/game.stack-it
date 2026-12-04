@@ -1,10 +1,16 @@
 package com.stackit.nativeplugin;
 
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
 import android.content.ClipData;
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.net.Uri;
+import android.os.Build;
 
 import androidx.core.content.FileProvider;
 
@@ -14,12 +20,15 @@ import java.util.Locale;
 /**
  * Native share sheet (ACTION_SEND), plus direct shares to one app (H5). The attached file (the
  * challenge card, a .png) is shared through a FileProvider content:// URI, typed by its extension.
- * A direct share whose app isn't installed falls back to the sheet.
+ * A direct share whose app isn't installed falls back to the sheet. The sheet reports the app the
+ * player picked to Unity (OnShareChosen, "|package") for the share_app telemetry.
  */
 public final class ShareBridge {
     private static final String INSTAGRAM = "com.instagram.android";
     // TikTok ships under two package names depending on the region.
     private static final String[] TIKTOK = { "com.zhiliaoapp.musically", "com.ss.android.ugc.trill" };
+    private static final String CHOSEN = "com.stackit.nativeplugin.SHARE_CHOSEN";
+    private static BroadcastReceiver chosenReceiver;
 
     private ShareBridge() {}
 
@@ -106,7 +115,37 @@ public final class ShareBridge {
             } else {
                 intent.setType("text/plain");
             }
-            activity.startActivity(Intent.createChooser(intent, null));
+            activity.startActivity(chooser(activity, intent));
         });
+    }
+
+    /** The sheet; from Android 5.1 it also says which app was picked (not whether it was sent). */
+    private static Intent chooser(Activity activity, Intent intent) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP_MR1) return Intent.createChooser(intent, null);
+        listenForChoice(activity.getApplicationContext());
+        // Explicit (our package) and mutable: the system adds the picked app to it.
+        Intent callback = new Intent(CHOSEN).setPackage(activity.getPackageName());
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT
+            | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0);
+        PendingIntent picked = PendingIntent.getBroadcast(activity, 0, callback, flags);
+        return Intent.createChooser(intent, null, picked.getIntentSender());
+    }
+
+    private static synchronized void listenForChoice(Context app) {
+        if (chosenReceiver != null) return;
+        chosenReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                ComponentName picked = intent.getParcelableExtra(Intent.EXTRA_CHOSEN_COMPONENT);
+                StackItBridges.send("OnShareChosen", "|" + (picked == null ? "" : picked.getPackageName()));
+            }
+        };
+        IntentFilter filter = new IntentFilter(CHOSEN);
+        // Only our own PendingIntent can reach it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            app.registerReceiver(chosenReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            app.registerReceiver(chosenReceiver, filter);
+        }
     }
 }

@@ -32,6 +32,7 @@ namespace StackIt.Client
         public const string MusicPreview = "music_preview";
         public const string MissionClaimed = "mission_claimed";
         public const string ShareTap = "share_tap";
+        public const string ShareApp = "share_app";
         public const string ClipExported = "clip_exported";
         public const string ChallengeOpened = "challenge_opened";
         public const string SettingChanged = "setting_changed";
@@ -43,7 +44,7 @@ namespace StackIt.Client
         {
             SessionStart, SessionEnd, ScreenView, RunStart, RunEnd, OfferShown, OfferAccepted, OfferDeclined,
             AdRequested, AdLoaded, AdLoadFailed, AdShown, AdShowFailed, AdClicked, AdRewarded, AdClosed, AdPaid,
-            ShopView, ItemPreview, ItemUnaffordableTap, MusicPreview, MissionClaimed, ShareTap, ClipExported, ChallengeOpened, SettingChanged,
+            ShopView, ItemPreview, ItemUnaffordableTap, MusicPreview, MissionClaimed, ShareTap, ShareApp, ClipExported, ChallengeOpened, SettingChanged,
             PerfSample, ApiError, TourStep,
         };
     }
