@@ -21,7 +21,14 @@ namespace StackIt.Client
 
         public void RecordRunEnded() => _runsSinceLastAd++;
 
-        public void RecordInterstitialShown(double nowSeconds) => ResetAt(nowSeconds);
+        /// <summary>
+        /// A break where an interstitial was due. Only one that showed starts the count again; with
+        /// none loaded, the next break tries again.
+        /// </summary>
+        public void RecordInterstitialBreak(bool shown, double nowSeconds)
+        {
+            if (shown) ResetAt(nowSeconds);
+        }
 
         public void RecordRewardedShown(double nowSeconds) => ResetAt(nowSeconds);
 

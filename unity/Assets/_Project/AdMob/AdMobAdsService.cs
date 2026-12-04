@@ -171,7 +171,7 @@ namespace StackIt.AdMob
             return result.Task;
         }
 
-        public Task ShowInterstitialAsync(string placement)
+        public Task<bool> ShowInterstitialAsync(string placement)
         {
             const string format = AdFormats.Interstitial;
             var result = new TaskCompletionSource<bool>();

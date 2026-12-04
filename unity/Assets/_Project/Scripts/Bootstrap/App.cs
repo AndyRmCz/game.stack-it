@@ -830,15 +830,16 @@ namespace StackIt.Bootstrap
             if (_router.Current != _gameOver) return; // only between runs, never from menus
             if (!_adPolicy.ShouldShowInterstitial(_save.IsFirstSession, _lastRunWasRecord, Time.realtimeSinceStartup)) return;
             _telemetry.InFullScreenAd = true;
+            bool shown;
             try
             {
-                await _ads.ShowInterstitialAsync(AdPlacements.BetweenRuns);
+                shown = await _ads.ShowInterstitialAsync(AdPlacements.BetweenRuns);
             }
             finally
             {
                 _telemetry.InFullScreenAd = false;
             }
-            _adPolicy.RecordInterstitialShown(Time.realtimeSinceStartup);
+            _adPolicy.RecordInterstitialBreak(shown, Time.realtimeSinceStartup);
         }
 
         /// <summary>A rewarded ad; the app pause it causes isn't "leaving the app" for session telemetry.</summary>

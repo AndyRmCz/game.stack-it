@@ -32,7 +32,7 @@ namespace StackIt.Services
             return Task.FromResult(true);
         }
 
-        public Task ShowInterstitialAsync(string placement) => Task.CompletedTask;
+        public Task<bool> ShowInterstitialAsync(string placement) => Task.FromResult(false);
         public void ShowBanner() { }
         public void HideBanner() { }
         public void ShowPrivacyOptions() { }

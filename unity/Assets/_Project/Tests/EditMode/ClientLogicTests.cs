@@ -79,9 +79,35 @@ namespace StackIt.Tests
             p.RecordRunEnded();
             Assert.IsTrue(p.ShouldShowInterstitial(false, false, 1000));
 
-            p.RecordInterstitialShown(1000);
+            p.RecordInterstitialBreak(shown: true, nowSeconds: 1000);
             for (int i = 0; i < 5; i++) p.RecordRunEnded();
             Assert.IsFalse(p.ShouldShowInterstitial(false, false, 1060), "60 s after the last one");
+            Assert.IsTrue(p.ShouldShowInterstitial(false, false, 1091));
+        }
+
+        // The interstitial wasn't loaded when the break came (common on a new app): the app counted
+        // it as shown anyway, so the next try waited another 3 runs and 90 s, and ads almost never showed.
+        [Test]
+        public void ABreakWithNoAdLoadedKeepsTheAdDue()
+        {
+            var p = Policy();
+            for (int i = 0; i < 3; i++) p.RecordRunEnded();
+
+            p.RecordInterstitialBreak(shown: false, nowSeconds: 1000);
+
+            Assert.IsTrue(p.ShouldShowInterstitial(false, false, 1001), "the next run's break tries again");
+        }
+
+        [Test]
+        public void ABreakWithAnAdStartsTheCountAgain()
+        {
+            var p = Policy();
+            for (int i = 0; i < 3; i++) p.RecordRunEnded();
+
+            p.RecordInterstitialBreak(shown: true, nowSeconds: 1000);
+
+            for (int i = 0; i < 3; i++) p.RecordRunEnded();
+            Assert.IsFalse(p.ShouldShowInterstitial(false, false, 1060));
             Assert.IsTrue(p.ShouldShowInterstitial(false, false, 1091));
         }
 

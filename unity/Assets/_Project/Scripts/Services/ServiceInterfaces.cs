@@ -15,7 +15,8 @@ namespace StackIt.Services
         /// <summary>Shows a rewarded ad; true only if the user earned the reward.</summary>
         Task<bool> ShowRewardedAsync(string placement);
 
-        Task ShowInterstitialAsync(string placement);
+        /// <summary>Shows an interstitial if one is loaded; true only if it showed.</summary>
+        Task<bool> ShowInterstitialAsync(string placement);
         void ShowBanner();
         void HideBanner();
 
