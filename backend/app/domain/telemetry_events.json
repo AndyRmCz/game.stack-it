@@ -28,6 +28,7 @@
     "challenge_opened": ["via"],
     "setting_changed": ["setting", "value"],
     "perf_sample": ["fps_median", "fps_p5", "seconds"],
-    "api_error": ["endpoint", "status", "code"]
+    "api_error": ["endpoint", "status", "code"],
+    "tour_step": ["step", "action"]
   }
 }

@@ -74,6 +74,7 @@ namespace StackIt.UI
         public UiScreen Friends, Leaderboard, Shop, Settings, Daily, CodeEntry, Missions;
         private readonly RoundedRect _missionsDot;
         private readonly HomeBlocky _blocky;
+        private readonly RectTransform _codePill;
 
         public HomeScreen(UiContext ctx, Transform parent, bool reserveBanner) : base(ctx, parent, "Home", ScreenBackground.None)
         {
@@ -118,7 +119,7 @@ namespace StackIt.UI
             RectTransform code = UiKit.Band(UiKit.Rect("Code", Safe), 0f, Ui.PillHeight, pivotY: 0f);
             code.anchoredPosition = new Vector2(0, y);
             UiKit.Column(code, 0, null, TextAnchor.MiddleCenter);
-            UiKit.CenteredPill(code, L.T("home.have_code"), Icons.Ticket, () => Ctx.Router.Show(CodeEntry));
+            _codePill = (RectTransform)UiKit.CenteredPill(code, L.T("home.have_code"), Icons.Ticket, () => Ctx.Router.Show(CodeEntry)).transform;
             y += Ui.PillHeight + 18f;
 
             RectTransform play = UiKit.Band(UiKit.Rect("Play", Safe), 0f, Ui.PrimaryHeight, pivotY: 0f);
@@ -153,6 +154,19 @@ namespace StackIt.UI
             RefreshShop();
             RefreshMissions();
             GreetWithBlocky();
+            ShowTour();
+        }
+
+        /// <summary>A brand-new player gets Blocky's intro; after a first run, where a friend's code goes.</summary>
+        private void ShowTour()
+        {
+            bool played = Mathf.Max(Ctx.Api.Profile?.BestScore ?? 0, Ctx.Save.LocalBest) > 0;
+            if (Ctx.Tour.StartIntro(played))
+            {
+                Ctx.Coach.ShowIntro(Ctx.Tour.FinishIntro);
+                return;
+            }
+            Ctx.Coach.Point(this, _codePill, Ctx.Tour.Next(TourSpot.Home, new TourFacts { HasPlayed = played, UsedCode = Ctx.Pending.Any }));
         }
 
         /// <summary>The day's first visit gets a welcome; news from another screen comes first.</summary>
@@ -653,6 +667,15 @@ namespace StackIt.UI
             _double.transform.parent.gameObject.SetActive(AdPolicy.OffersDoubleCoins(result, rewardedReady));
             _challenge.interactable = verified;
             if (result.Challenge != null) ShowDuel(result);
+            if (verified) PointAtChallenge();
+        }
+
+        /// <summary>The first run that can be shared: Blocky shows where it goes out to friends.</summary>
+        private void PointAtChallenge()
+        {
+            List<ChallengeResult> results = Ctx.Api.LastChallengeResults;
+            var facts = new TourFacts { HasPlayed = true, CanShare = true, HasShared = results != null && results.Count > 0 };
+            Ctx.Coach.Point(this, (RectTransform)_challenge.transform, Ctx.Tour.Next(TourSpot.Result, facts));
         }
 
         /// <summary>Challenge runs: both scores side by side and who won.</summary>

@@ -33,6 +33,7 @@ namespace StackIt.UI
     public sealed class FriendsScreen : UiScreen
     {
         private readonly TextMeshProUGUI _myCode;
+        private readonly RectTransform _myCard;
         private readonly TMP_InputField _input;
         private readonly RectTransform _list;
         private List<Friend> _shown;
@@ -51,6 +52,7 @@ namespace StackIt.UI
 
             // Your code: big, copyable, shareable.
             RectTransform card = UiKit.Card(body, "MyCode");
+            _myCard = card;
             UiKit.Column(card, 8, new RectOffset(16, 16, 16, 16), TextAnchor.UpperCenter);
             UiKit.Size(UiKit.Text(card, L.T("friends.your_code"), TextRole.Overline, T.TextSecondary).rectTransform, height: 18);
             RectTransform codeRow = UiKit.Rect("CodeRow", card);
@@ -130,6 +132,7 @@ namespace StackIt.UI
                 return;
             }
             if (friends != last) Show(friends);
+            Ctx.Coach.Point(this, _myCard, Ctx.Tour.Next(TourSpot.Friends, new TourFacts { HasFriends = friends != null && friends.Count > 0 }));
         }
 
         private void Show(List<Friend> friends)

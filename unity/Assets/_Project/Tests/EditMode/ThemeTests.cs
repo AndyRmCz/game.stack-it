@@ -132,6 +132,27 @@ namespace StackIt.Tests
         }
 
         [Test]
+        public void BlockysCardIsTintedAndReadable()
+        {
+            foreach (ThemePalette t in Themes.Catalog.All)
+            {
+                Rgba card = t.Color(T.CoachFill);
+                Assert.AreNotEqual(t.Color(T.SurfaceRaised), card, $"{t.Id}: Blocky's card is its own colour, not a plain sheet");
+                Assert.AreNotEqual(t.Color(T.Surface), card, $"{t.Id}: Blocky's card is its own colour, not a plain card");
+                AtLeast(Body, t.Color(T.CoachText), card, $"{t.Id} coach.text on coach.fill");
+                AtLeast(Body, t.Color(T.CoachCaption), card, $"{t.Id} coach.caption on coach.fill");
+                AtLeast(Body, t.Color(T.SecondaryText), ColorMath.Over(t.Color(T.SecondaryFill), card), $"{t.Id} a pill on Blocky's card");
+                AtLeast(Large, t.Color(T.Accent), card, $"{t.Id} the primary button against Blocky's card");
+                // Its outline shows over the game: a lighter fill (Pop) or a bright edge (Neon).
+                foreach (Rgba bg in t.Colors(T.BgGradient))
+                {
+                    double outline = Math.Max(ColorMath.Contrast(card, bg), ColorMath.Contrast(t.Color(T.CoachBorder), bg));
+                    Assert.GreaterOrEqual(outline, 1.25, $"{t.Id}: Blocky's card blends into the background {bg}");
+                }
+            }
+        }
+
+        [Test]
         public void ArcadeGoldLettersStandOutFromTheirOutline()
         {
             // The near-miss callout has no background: the outline is what separates the gold from

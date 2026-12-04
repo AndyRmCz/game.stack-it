@@ -44,6 +44,11 @@ namespace StackIt.Client.Theming
         public const string OverlayDim = "overlay.dim";
         public const string ToastFill = "toast.fill";
         public const string ToastText = "toast.text";
+        public const string CoachFill = "coach.fill";
+        public const string CoachBorder = "coach.border";
+        public const string CoachGlow = "coach.glow";
+        public const string CoachText = "coach.text";
+        public const string CoachCaption = "coach.caption";
         public const string MedalGold = "medal.gold";
         public const string MedalSilver = "medal.silver";
         public const string MedalBronze = "medal.bronze";

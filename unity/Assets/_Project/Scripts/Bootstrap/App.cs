@@ -34,6 +34,8 @@ namespace StackIt.Bootstrap
         private PendingChallenges _pending;
         private SeenSkins _seen;
         private SeenResults _seenResults;
+        private Tour _tour;
+        private TourCoach _coach;
         private AuthService _auth;
         private GameApi _api;
         private IAdsService _ads;
@@ -102,6 +104,7 @@ namespace StackIt.Bootstrap
             _pending = new PendingChallenges(_store);
             _seen = new SeenSkins(_store);
             _seenResults = new SeenResults(_store);
+            _tour = new Tour(_store);
 
             _localizer = new UnityLocalizer();
             await _localizer.InitializeAsync(_save.Language);
@@ -252,6 +255,8 @@ namespace StackIt.Bootstrap
             _overlay = UiKit.CreateCanvas("Overlay", 100);
             _router = new UiRouter(_overlay.transform, _ads);
             _router.Shown += screen => _telemetry.Track(TelemetryEvents.ScreenView, ("screen", screen.GetType().Name));
+            TourCoach coach = _coach = TourCoach.Create(_overlay.transform, _tour, _telemetry);
+            _router.Shown += _ => coach.HideTip();
             var ctx = new UiContext
             {
                 Config = _config,
@@ -268,6 +273,8 @@ namespace StackIt.Bootstrap
                 Pending = _pending,
                 Seen = _seen,
                 SeenResults = _seenResults,
+                Tour = _tour,
+                Coach = coach,
                 Game = _game,
                 Flow = this,
                 Router = _router,
@@ -517,6 +524,7 @@ namespace StackIt.Bootstrap
         {
             await EndPendingRun();
             _telemetry.Track(TelemetryEvents.ShareTap, ("source", "copy_result"));
+            _tour.Done(TourTip.Challenge);
             string text = ResultText.Build(_game.Setup?.DailyNumber ?? 0, _game.Score, _game.Outcomes);
             if (_lastResult != null && _lastResult.Status == "verified")
             {
@@ -537,6 +545,7 @@ namespace StackIt.Bootstrap
         public async void OpenChallenge(string code, string via)
         {
             _telemetry.Track(TelemetryEvents.ChallengeOpened, ("via", via));
+            _tour.Done(TourTip.Code);
             try
             {
                 await _signedIn;
@@ -712,6 +721,7 @@ namespace StackIt.Bootstrap
             await EndPendingRun(); // pressed while "Continue" was still on offer: the run ends here
             string source = target == ShareTarget.TikTok ? "tiktok" : target == ShareTarget.InstagramStory ? "instagram" : "end_card";
             _telemetry.Track(TelemetryEvents.ShareTap, ("source", source));
+            _tour.Done(TourTip.Challenge);
             if (_lastResult == null || _lastResult.Status != "verified")
             {
                 _router.Toast(L.T("flow.share_needs_verified"));
@@ -723,10 +733,12 @@ namespace StackIt.Bootstrap
                 ChallengeInfo challenge = await _api.CreateChallengeAsync(_lastResult.RunId);
                 string image = await SaveEndCard(new EndCard(challenge.Score, L.T("intro.score_to_beat"), L.T("share.headline"), challenge.Code));
                 // Instagram and TikTok keep the image but drop the text: the link waits in the
-                // clipboard for a story's link sticker.
+                // clipboard, and Blocky says where to paste it before the other app opens over us.
                 GUIUtility.systemCopyBuffer = challenge.Url;
-                _router.Toast(L.T("flow.link_copied"), 4f);
-                _share.ShareTo(target, L.T("share.text", challenge.Score, challenge.Code), challenge.Url, image);
+                string text = L.T("share.text", challenge.Score, challenge.Code);
+                ShareNote? note = ShareNote.For(source);
+                if (note.HasValue) _coach.ShowNote(note.Value, () => _share.ShareTo(target, text, challenge.Url, image));
+                else _share.ShareTo(target, text, challenge.Url, image);
             }
             catch (ApiException e)
             {

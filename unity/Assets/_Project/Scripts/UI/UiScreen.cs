@@ -61,6 +61,8 @@ namespace StackIt.UI
         public PendingChallenges Pending;
         public SeenSkins Seen;
         public SeenResults SeenResults;
+        public Tour Tour;
+        public TourCoach Coach;
         public GameController Game;
         public IGameFlow Flow;
         public UiRouter Router;

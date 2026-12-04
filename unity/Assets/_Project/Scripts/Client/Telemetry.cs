@@ -37,13 +37,14 @@ namespace StackIt.Client
         public const string SettingChanged = "setting_changed";
         public const string PerfSample = "perf_sample";
         public const string ApiError = "api_error";
+        public const string TourStep = "tour_step"; // step: intro or a TourTip; action: shown, closed, target, gone, skipped, finished
 
         public static readonly string[] All =
         {
             SessionStart, SessionEnd, ScreenView, RunStart, RunEnd, OfferShown, OfferAccepted, OfferDeclined,
             AdRequested, AdLoaded, AdLoadFailed, AdShown, AdShowFailed, AdClicked, AdRewarded, AdClosed, AdPaid,
             ShopView, ItemPreview, ItemUnaffordableTap, MusicPreview, MissionClaimed, ShareTap, ClipExported, ChallengeOpened, SettingChanged,
-            PerfSample, ApiError,
+            PerfSample, ApiError, TourStep,
         };
     }
 

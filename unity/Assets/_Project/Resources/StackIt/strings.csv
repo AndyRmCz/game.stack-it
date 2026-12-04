@@ -37,7 +37,6 @@ mission.daily,Play the Daily Tower,Juega la torre diaria
 over.tiktok,TikTok,TikTok
 over.stories,Instagram Stories,Historias de Instagram
 flow.result_copied,Result copied: paste it in a chat,Resultado copiado: pégalo en un chat
-flow.link_copied,Link copied: paste it in a story's link sticker,Enlace copiado: pégalo en el sticker de enlace de tu historia
 flow.daily_offline,The Daily Tower needs a connection,La torre diaria necesita conexión
 hud.almost,@{0} is right above you,@{0} está justo encima
 pause.title,Paused,En pausa
@@ -103,6 +102,19 @@ results.you_held,Your {0} held,Tus {0} resistieron
 results.rematch,Rematch,Revancha
 results.toast_beat,@{0} beat your {1}!,¡@{0} superó tus {1}!
 results.toast_held,@{0} played your challenge: your {1} held,@{0} jugó tu reto: tus {1} resistieron
+tour.intro.play_title,"Hi, I'm Blocky!","¡Hola, soy Blocky!"
+tour.intro.play_body,Tap to drop each block on the tower. Line them up and stack as high as you can.,Toca para soltar cada bloque sobre la torre. Alinéalos y apila tan alto como puedas.
+tour.intro.share_title,Challenge your friends,Reta a tus amigos
+tour.intro.share_body,"After a run, tap Challenge a friend and send it to WhatsApp, Instagram, TikTok or any chat. They get your exact blocks.","Después de una partida, toca Reta a un amigo y envíalo por WhatsApp, Instagram, TikTok o cualquier chat. Les tocarán tus mismos bloques."
+tour.intro.code_title,Got a code?,¿Tienes un código?
+tour.intro.code_body,"When a friend sends you a challenge, open their link or tap Got a challenge code? on Home and beat them.","Cuando un amigo te mande un reto, abre su enlace o toca ¿Tienes un código de reto? en Inicio y supéralo."
+tour.next,Next,Siguiente
+tour.start,Let's stack,¡A apilar!
+tour.skip,Skip,Saltar
+tour.tap_to_close,Tap anywhere to continue,Toca en cualquier sitio para seguir
+tour.challenge,"Send this to WhatsApp, Instagram or TikTok. Your friends get the same blocks and have to beat you!","Mándalo por WhatsApp, Instagram o TikTok. Tus amigos tendrán los mismos bloques y tendrán que superarte."
+tour.code,Did a friend send you a code? Put it here and take them on.,¿Un amigo te mandó un código? Ponlo aquí y acepta el reto.
+tour.friend_code,This is your code. Share it and your friends can add you.,Este es tu código. Compártelo y tus amigos podrán añadirte.
 # Leaderboards
 ranks.title,Friends ranking,Ranking de amigos
 ranks.all_time,All time,Histórico
@@ -182,6 +194,11 @@ common.retry,Retry,Reintentar
 # Sharing
 share.text,I stacked {0} in Milli. Can you beat me? Code {1},Apilé {0} en Milli. ¿Me superas? Código {1}
 share.headline,Can you beat me?,¿Me superas?
+share.note_title,Link copied!,¡Enlace copiado!
+share.note_instagram,"In your story, tap the sticker icon, pick Link and paste it. Friends tap it to play your exact blocks.","En tu historia, toca el icono de stickers, elige Enlace y pégalo. Tus amigos lo tocan y juegan tus mismos bloques."
+share.note_tiktok,Paste it in your caption or bio so friends can open your challenge and play your exact blocks.,Pégalo en la descripción o en tu bio para que tus amigos abran tu reto y jueguen tus mismos bloques.
+share.open_instagram,Open Instagram,Abrir Instagram
+share.open_tiktok,Open TikTok,Abrir TikTok
 # App flow
 flow.challenge_offline,Challenges need a connection. Try again when you're online.,Los retos necesitan conexión. Inténtalo cuando tengas internet.
 flow.no_ad,No ad available right now. Try again in a moment.,No hay anuncios disponibles ahora. Inténtalo en un momento.

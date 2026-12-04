@@ -47,6 +47,7 @@ Tests fail if either copy drifts (`ThemeTokenTests.TheUnityCopyMatchesTheSharedF
 | `success` / `danger` / `danger.onDanger` | `#14966F` / `#D34242` / white | `#3DF5A0` / `#FF6886` / `#1B0610` | Won duels, destructive actions |
 | `overlay.dim` | ink 40% | black 55% | Behind pause, dialogs, sheets |
 | `toast.fill` / `toast.text` | ink / white | `#12303A` / `#F2FFFD` | Toasts |
+| `coach.fill`, `coach.border`, `coach.glow`, `coach.text`, `coach.caption` | mint `#E3FAF5`, `#5FD3C4` edge, teal glow, `#0E3B37` / `#2F6B64` | plum `#361B57`, `#FF4FA3` edge, pink glow, `#FFF0F8` / `#FFB3D9` | Blocky's speech bubble: tour tips, the intro and the "link copied" note |
 | `medal.gold/silver/bronze`, `medal.ink` | | | Top-3 leaderboard chips |
 | `arcade.goldTop` / `arcade.goldBottom`, `arcade.outline`, `arcade.shadow` | `#FFF3A6` → `#FFB321`, `#4A1600`, `#1F0800` 80% | same | Near-miss callout ("0.4 mm from perfect"): gold gradient letters, dark outline, hard drop shadow, no background |
 | `block.base`, `block.moving`, `block.ramp`, `block.groundShadow` | pink base, mint moving, pastel ramp | teal base, magenta moving, cyan→coral ramp | Gameplay blocks (exact face colours) |
