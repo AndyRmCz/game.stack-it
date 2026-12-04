@@ -973,10 +973,14 @@ At https://appstoreconnect.apple.com:
 | `ASC_KEY_ID` | The upload key's Key ID |
 | `ASC_ISSUER_ID` | The Issuer ID |
 | `ASC_KEY_BASE64` | The one line from 9.6, step 5 |
+| `APP_VERSION` | The version players see, like `0.1.8` |
 
-**You don't need a Team ID, version bump or build number by hand.** The credentials carry the team,
-and `CloudBuildSetup` gives each build Build Automation's own number, which only goes up. The
-**Version** the player sees comes from Player Settings, shared with Android.
+**You don't need a Team ID or build number by hand.** The credentials carry the team, and
+`CloudBuildSetup` gives each build Build Automation's own number, which only goes up. The
+**Version** comes from `APP_VERSION`; without it, from the Player Settings committed on the branch.
+Once Apple approves a version it closes it: an upload then fails with *Invalid Pre-Release Train …
+closed for new build submissions*. Raise `APP_VERSION` (no commit needed) and build again. The log
+shows the version used: search for `Stack IT: version`.
 
 ### 9.8 Run the first build
 
@@ -1182,6 +1186,8 @@ installable this way.
 | Build fails with `The ad unit … is from another AdMob account than the App ID …` | `AdsConfig` has real iOS units but the build would keep Google's test App ID, so no ad would ever load. Set all four `ADMOB_IOS_*` variables (9.11). |
 | Log says `ASC_… is not set: skipping the upload` | Set the variables on the build target (9.7). The build itself worked. |
 | Log says `No .ipa found` | The build made no `.ipa`, or Unity changed where it puts it. Read the Xcode stage above it. |
+| `Invalid Pre-Release Train. The train version '…' is closed for new build submissions` | Apple already approved that version. Set `APP_VERSION` higher than it (9.7) and build again. |
+| Build fails with `APP_VERSION '…' must be one to three numbers` | Apple only takes versions like `0.1.8`: no `v`, no fourth number. |
 | `The upload to App Store Connect failed.` | Read the `altool` lines above it. A bad key shows as an authentication error: check `ASC_KEY_ID`, `ASC_ISSUER_ID`, and that `ASC_KEY_BASE64` is one line. Apple needs the app to exist first (9.6), and `ASC_APP_ID` is digits only. |
 | `Provisioning profile … doesn't match the entitlements` or lacks a capability | Tick the capability on the App ID (9.3), generate the profile again (9.5), and upload the new one. It must be an **App Store Connect** profile for `<BUNDLE_ID>`. |
 | `.p12` password or certificate errors | Upload the `.p12`, not the `.cer`, and make it with the flags in 9.5. Its certificate must be the one chosen in the profile. |
