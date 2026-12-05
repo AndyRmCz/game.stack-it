@@ -25,6 +25,10 @@ namespace StackIt.AdMob
         private InterstitialAd _interstitial;
         private BannerView _banner;
         private bool _bannerWanted;
+        private bool _rewardedLoading;
+        private bool _interstitialLoading;
+        private readonly AdLoadRetry _rewardedRetry = new AdLoadRetry();
+        private readonly AdLoadRetry _interstitialRetry = new AdLoadRetry();
 
         public bool IsInitialized { get; private set; }
         public bool RewardedReady => _rewarded != null && _rewarded.CanShowAd();
@@ -142,6 +146,7 @@ namespace StackIt.AdMob
             if (!RewardedReady)
             {
                 Raise(TelemetryEvents.AdShowFailed, format, placement, NotReady);
+                _rewardedRetry.Restart();
                 LoadRewarded();
                 result.SetResult(false);
                 return result.Task;
@@ -179,6 +184,7 @@ namespace StackIt.AdMob
             {
                 // A break where an ad was due but none was loaded: lost revenue worth knowing about.
                 Raise(TelemetryEvents.AdShowFailed, format, placement, NotReady);
+                _interstitialRetry.Restart();
                 LoadInterstitial();
                 result.SetResult(false);
                 return result.Task;
@@ -244,40 +250,59 @@ namespace StackIt.AdMob
 
         private void LoadRewarded()
         {
-            if (!IsInitialized || _rewarded != null) return;
+            if (!IsInitialized || _rewarded != null || _rewardedLoading) return;
+            _rewardedLoading = true;
             const string format = AdFormats.Rewarded;
             Raise(TelemetryEvents.AdRequested, format);
             var clock = Stopwatch.StartNew();
             RewardedAd.Load(_config.Rewarded, new AdRequest(), (ad, error) =>
             {
+                _rewardedLoading = false;
                 if (error != null || ad == null)
                 {
                     Debug.Log("Rewarded load failed: " + error?.GetMessage());
                     Raise(TelemetryEvents.AdLoadFailed, format, errorCode: error?.GetCode());
+                    LoadLater(LoadRewarded, _rewardedRetry.Failed());
                     return;
                 }
                 Raise(TelemetryEvents.AdLoaded, format, latencyMs: clock.ElapsedMilliseconds);
+                _rewardedRetry.Loaded();
                 _rewarded = ad;
             });
         }
 
         private void LoadInterstitial()
         {
-            if (!IsInitialized || _interstitial != null) return;
+            if (!IsInitialized || _interstitial != null || _interstitialLoading) return;
+            _interstitialLoading = true;
             const string format = AdFormats.Interstitial;
             Raise(TelemetryEvents.AdRequested, format);
             var clock = Stopwatch.StartNew();
             InterstitialAd.Load(_config.Interstitial, new AdRequest(), (ad, error) =>
             {
+                _interstitialLoading = false;
                 if (error != null || ad == null)
                 {
                     Debug.Log("Interstitial load failed: " + error?.GetMessage());
                     Raise(TelemetryEvents.AdLoadFailed, format, errorCode: error?.GetCode());
+                    LoadLater(LoadInterstitial, _interstitialRetry.Failed());
                     return;
                 }
                 Raise(TelemetryEvents.AdLoaded, format, latencyMs: clock.ElapsedMilliseconds);
+                _interstitialRetry.Loaded();
                 _interstitial = ad;
             });
+        }
+
+        /// <summary>
+        /// Asks again after a no-fill, so an ad can be ready by the next break. Ad callbacks run on
+        /// Unity's main thread, so this continues there. Null: out of tries until the next break.
+        /// </summary>
+        private static async void LoadLater(Action load, double? seconds)
+        {
+            if (seconds == null) return;
+            await Task.Delay(TimeSpan.FromSeconds(seconds.Value));
+            load();
         }
 
         // --- telemetry ---------------------------------------------------------------------------

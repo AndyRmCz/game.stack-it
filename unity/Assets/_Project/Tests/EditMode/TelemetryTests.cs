@@ -28,6 +28,17 @@ namespace StackIt.Tests
         }
 
         [Test]
+        public void EveryEventTheClientCanSendIsInTheList()
+        {
+            // ad_init was defined and sent but missing here, so the server dropped every one.
+            var defined = typeof(TelemetryEvents)
+                .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                .Where(f => f.IsLiteral && f.FieldType == typeof(string))
+                .Select(f => (string)f.GetRawConstantValue());
+            CollectionAssert.AreEquivalent(defined.ToArray(), TelemetryEvents.All);
+        }
+
+        [Test]
         public void QueueSurvivesARestartAndDropsTheOldestPastCapacity()
         {
             var store = new MemoryKeyValueStore();

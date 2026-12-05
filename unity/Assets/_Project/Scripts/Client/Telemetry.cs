@@ -43,7 +43,7 @@ namespace StackIt.Client
         public static readonly string[] All =
         {
             SessionStart, SessionEnd, ScreenView, RunStart, RunEnd, OfferShown, OfferAccepted, OfferDeclined,
-            AdRequested, AdLoaded, AdLoadFailed, AdShown, AdShowFailed, AdClicked, AdRewarded, AdClosed, AdPaid,
+            AdInit, AdRequested, AdLoaded, AdLoadFailed, AdShown, AdShowFailed, AdClicked, AdRewarded, AdClosed, AdPaid,
             ShopView, ItemPreview, ItemUnaffordableTap, MusicPreview, MissionClaimed, ShareTap, ShareApp, ClipExported, ChallengeOpened, SettingChanged,
             PerfSample, ApiError, TourStep,
         };

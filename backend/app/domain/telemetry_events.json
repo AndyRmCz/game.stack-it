@@ -9,6 +9,7 @@
     "offer_shown": ["placement"],
     "offer_accepted": ["placement"],
     "offer_declined": ["placement"],
+    "ad_init": ["step", "result", "latency_ms", "message"],
     "ad_requested": ["format"],
     "ad_loaded": ["format", "latency_ms"],
     "ad_load_failed": ["format", "error_code"],

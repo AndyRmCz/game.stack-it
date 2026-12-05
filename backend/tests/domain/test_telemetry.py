@@ -32,6 +32,12 @@ def test_known_event_with_declared_props_is_kept() -> None:
     assert clean_event("ad_shown", props) == props
 
 
+def test_ad_startup_steps_are_kept() -> None:
+    # The client sent these from the start; without them a stalled ad startup left no trace.
+    props = {"step": "can_request", "result": "no", "latency_ms": 812, "message": "REQUIRED"}
+    assert clean_event("ad_init", props) == props
+
+
 def test_unknown_event_is_rejected() -> None:
     assert clean_event("purchase_real_money", {}) is None
 
