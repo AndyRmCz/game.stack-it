@@ -6,6 +6,7 @@ using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using GoogleMobileAds.Api;
+using GoogleMobileAds.Common;
 using GoogleMobileAds.Ump.Api;
 using StackIt.Bootstrap;
 using StackIt.Client;
@@ -59,7 +60,9 @@ namespace StackIt.AdMob
         /// <summary>Order required by Google and Apple: UMP consent → ATT prompt → SDK init.</summary>
         public async Task InitializeAsync()
         {
-            MobileAds.RaiseAdEventsOnUnityMainThread = true;
+            // The queue OnMain hands callbacks to. MobileAds would make it on first use, but consent
+            // runs before that, and its callbacks would wait in a queue nothing drains.
+            MobileAdsEventExecutor.Initialize();
 
             var clock = Stopwatch.StartNew();
             bool answered = await Deadline.Within(GatherConsentAsync(), ConsentWait);
@@ -76,7 +79,7 @@ namespace StackIt.AdMob
 
             var done = new TaskCompletionSource<bool>();
             clock.Restart();
-            MobileAds.Initialize(_ => done.TrySetResult(true));
+            MobileAds.Initialize(_ => OnMain(() => done.TrySetResult(true)));
             // Ads may load before the SDK reports it has started: go on either way.
             bool started = await Deadline.Within(done.Task, SdkWait);
             Step("sdk", started ? "ok" : "timeout", clock);
@@ -95,7 +98,7 @@ namespace StackIt.AdMob
             {
                 request.ConsentDebugSettings = new ConsentDebugSettings { DebugGeography = DebugGeography.EEA };
             }
-            ConsentInformation.Update(request, updateError =>
+            ConsentInformation.Update(request, updateError => OnMain(() =>
             {
                 if (updateError != null)
                 {
@@ -103,12 +106,12 @@ namespace StackIt.AdMob
                     done.TrySetResult(false);
                     return;
                 }
-                ConsentForm.LoadAndShowConsentFormIfRequired(formError =>
+                ConsentForm.LoadAndShowConsentFormIfRequired(formError => OnMain(() =>
                 {
                     if (formError != null) _consentError = "form: " + formError.Message;
                     done.TrySetResult(true);
-                });
-            });
+                }));
+            }));
             return done.Task;
         }
 
@@ -154,24 +157,25 @@ namespace StackIt.AdMob
             bool earned = false;
             RewardedAd ad = _rewarded;
             _rewarded = null;
-            ad.OnAdImpressionRecorded += () => Raise(TelemetryEvents.AdShown, format, placement);
-            ad.OnAdClicked += () => Raise(TelemetryEvents.AdClicked, format, placement);
-            ad.OnAdPaid += value => Paid(format, placement, value, ad.GetResponseInfo());
-            ad.OnAdFullScreenContentClosed += () =>
+            ad.OnAdImpressionRecorded += () => OnMain(() => Raise(TelemetryEvents.AdShown, format, placement));
+            ad.OnAdClicked += () => OnMain(() => Raise(TelemetryEvents.AdClicked, format, placement));
+            ad.OnAdPaid += value => OnMain(() => Paid(format, placement, value, ad.GetResponseInfo()));
+            ad.OnAdFullScreenContentClosed += () => OnMain(() =>
             {
                 if (earned) Raise(TelemetryEvents.AdRewarded, format, placement);
                 Raise(TelemetryEvents.AdClosed, format, placement);
                 ad.Destroy();
                 LoadRewarded();
                 result.TrySetResult(earned);
-            };
-            ad.OnAdFullScreenContentFailed += error =>
+            });
+            ad.OnAdFullScreenContentFailed += error => OnMain(() =>
             {
                 Raise(TelemetryEvents.AdShowFailed, format, placement, error?.GetCode());
                 ad.Destroy();
                 LoadRewarded();
                 result.TrySetResult(false);
-            };
+            });
+            // Not through OnMain: it only sets a flag, and must be set before the queued close reads it.
             ad.Show(_ => earned = true);
             return result.Task;
         }
@@ -191,23 +195,23 @@ namespace StackIt.AdMob
             }
             InterstitialAd ad = _interstitial;
             _interstitial = null;
-            ad.OnAdImpressionRecorded += () => Raise(TelemetryEvents.AdShown, format, placement);
-            ad.OnAdClicked += () => Raise(TelemetryEvents.AdClicked, format, placement);
-            ad.OnAdPaid += value => Paid(format, placement, value, ad.GetResponseInfo());
-            ad.OnAdFullScreenContentClosed += () =>
+            ad.OnAdImpressionRecorded += () => OnMain(() => Raise(TelemetryEvents.AdShown, format, placement));
+            ad.OnAdClicked += () => OnMain(() => Raise(TelemetryEvents.AdClicked, format, placement));
+            ad.OnAdPaid += value => OnMain(() => Paid(format, placement, value, ad.GetResponseInfo()));
+            ad.OnAdFullScreenContentClosed += () => OnMain(() =>
             {
                 Raise(TelemetryEvents.AdClosed, format, placement);
                 ad.Destroy();
                 LoadInterstitial();
                 result.TrySetResult(true);
-            };
-            ad.OnAdFullScreenContentFailed += error =>
+            });
+            ad.OnAdFullScreenContentFailed += error => OnMain(() =>
             {
                 Raise(TelemetryEvents.AdShowFailed, format, placement, error?.GetCode());
                 ad.Destroy();
                 LoadInterstitial();
                 result.TrySetResult(false);
-            };
+            });
             ad.Show();
             return result.Task;
         }
@@ -223,11 +227,11 @@ namespace StackIt.AdMob
                 BannerView banner = _banner = new BannerView(_config.Banner, AdSize.Banner, AdPosition.Bottom);
                 var clock = Stopwatch.StartNew();
                 // Banners refresh by themselves: later loads report ad_loaded without a new ad_requested.
-                banner.OnBannerAdLoaded += () => Raise(TelemetryEvents.AdLoaded, format, latencyMs: clock.ElapsedMilliseconds);
-                banner.OnBannerAdLoadFailed += error => Raise(TelemetryEvents.AdLoadFailed, format, errorCode: error?.GetCode());
-                banner.OnAdImpressionRecorded += () => Raise(TelemetryEvents.AdShown, format, AdPlacements.Menu);
-                banner.OnAdClicked += () => Raise(TelemetryEvents.AdClicked, format, AdPlacements.Menu);
-                banner.OnAdPaid += value => Paid(format, AdPlacements.Menu, value, banner.GetResponseInfo());
+                banner.OnBannerAdLoaded += () => OnMain(() => Raise(TelemetryEvents.AdLoaded, format, latencyMs: clock.ElapsedMilliseconds));
+                banner.OnBannerAdLoadFailed += error => OnMain(() => Raise(TelemetryEvents.AdLoadFailed, format, errorCode: error?.GetCode()));
+                banner.OnAdImpressionRecorded += () => OnMain(() => Raise(TelemetryEvents.AdShown, format, AdPlacements.Menu));
+                banner.OnAdClicked += () => OnMain(() => Raise(TelemetryEvents.AdClicked, format, AdPlacements.Menu));
+                banner.OnAdPaid += value => OnMain(() => Paid(format, AdPlacements.Menu, value, banner.GetResponseInfo()));
                 Raise(TelemetryEvents.AdRequested, format);
                 banner.LoadAd(new AdRequest());
             }
@@ -242,10 +246,10 @@ namespace StackIt.AdMob
 
         public void ShowPrivacyOptions()
         {
-            ConsentForm.ShowPrivacyOptionsForm(error =>
+            ConsentForm.ShowPrivacyOptionsForm(error => OnMain(() =>
             {
                 if (error != null) Debug.LogWarning("Privacy options form failed: " + error.Message);
-            });
+            }));
         }
 
         private void LoadRewarded()
@@ -255,7 +259,7 @@ namespace StackIt.AdMob
             const string format = AdFormats.Rewarded;
             Raise(TelemetryEvents.AdRequested, format);
             var clock = Stopwatch.StartNew();
-            RewardedAd.Load(_config.Rewarded, new AdRequest(), (ad, error) =>
+            RewardedAd.Load(_config.Rewarded, new AdRequest(), (ad, error) => OnMain(() =>
             {
                 _rewardedLoading = false;
                 if (error != null || ad == null)
@@ -268,7 +272,7 @@ namespace StackIt.AdMob
                 Raise(TelemetryEvents.AdLoaded, format, latencyMs: clock.ElapsedMilliseconds);
                 _rewardedRetry.Loaded();
                 _rewarded = ad;
-            });
+            }));
         }
 
         private void LoadInterstitial()
@@ -278,7 +282,7 @@ namespace StackIt.AdMob
             const string format = AdFormats.Interstitial;
             Raise(TelemetryEvents.AdRequested, format);
             var clock = Stopwatch.StartNew();
-            InterstitialAd.Load(_config.Interstitial, new AdRequest(), (ad, error) =>
+            InterstitialAd.Load(_config.Interstitial, new AdRequest(), (ad, error) => OnMain(() =>
             {
                 _interstitialLoading = false;
                 if (error != null || ad == null)
@@ -291,12 +295,12 @@ namespace StackIt.AdMob
                 Raise(TelemetryEvents.AdLoaded, format, latencyMs: clock.ElapsedMilliseconds);
                 _interstitialRetry.Loaded();
                 _interstitial = ad;
-            });
+            }));
         }
 
         /// <summary>
-        /// Asks again after a no-fill, so an ad can be ready by the next break. Ad callbacks run on
-        /// Unity's main thread, so this continues there. Null: out of tries until the next break.
+        /// Asks again after a no-fill, so an ad can be ready by the next break. Load callbacks go
+        /// through OnMain, so this continues on Unity's main thread. Null: out of tries until the next break.
         /// </summary>
         private static async void LoadLater(Action load, double? seconds)
         {
@@ -304,6 +308,13 @@ namespace StackIt.AdMob
             await Task.Delay(TimeSpan.FromSeconds(seconds.Value));
             load();
         }
+
+        /// <summary>
+        /// Runs an SDK callback in Unity's next Update. Android calls back on its own threads, and
+        /// these touch Unity, the telemetry queue and the game's state. Replaces the obsolete
+        /// MobileAds.RaiseAdEventsOnUnityMainThread, which did the same through the same queue.
+        /// </summary>
+        private static void OnMain(Action callback) => MobileAdsEventExecutor.ExecuteInUpdate(callback);
 
         // --- telemetry ---------------------------------------------------------------------------
 
